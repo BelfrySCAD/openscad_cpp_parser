@@ -36,7 +36,7 @@ class ParserDriver {
 public:
     explicit ParserDriver(std::string origin) : origin_(std::move(origin)) {}
 
-    std::string origin_;
+    SharedString origin_;   // shared by every Position this parse makes
     NodeList result;
     bool hadError = false;
     // Copied from the ambient StrictCommaScope at parse start (api.cpp), so
