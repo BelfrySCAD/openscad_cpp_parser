@@ -35,6 +35,15 @@ TEST(PositionASTNodes, CustomOrigin) {
     EXPECT_EQ(ast[0]->position().origin, "test.scad");
 }
 
+TEST(PositionASTNodes, EveryNodeSharesOneOriginBuffer) {
+    // A path past every std::string inline buffer, so a copy would show.
+    const std::string path = "/a/path/long/enough/to/need/the/heap/test.scad";
+    auto ast = parseAst("x = 42;\ny = x + 1;", path);
+    ASSERT_EQ(ast.size(), 2u);
+    EXPECT_EQ(ast[0]->position().origin, path);
+    EXPECT_EQ(ast[0]->position().origin.data(), ast[1]->position().origin.data());
+}
+
 TEST(PositionASTNodes, LineColumn) {
     auto ast = parseSrc("x = 42;");
     EXPECT_EQ(ast[0]->position().line, 1);

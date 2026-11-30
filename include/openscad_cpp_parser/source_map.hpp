@@ -12,7 +12,7 @@ namespace oscad {
 // A contiguous run of one origin's content within a SourceMap's combined
 // buffer. Mirrors source_map.py::SourceSegment.
 struct SourceSegment {
-    std::string origin;
+    SharedString origin;   // shared with every Position mapped back to it
     int start_line = 1;
     int start_column = 1;
     std::string content;
