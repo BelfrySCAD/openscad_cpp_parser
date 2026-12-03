@@ -3,6 +3,7 @@
 #include "grammar/driver.hpp"
 #include "grammar/lexer_api.hpp"
 #include "openscad_cpp_parser/comments.hpp"
+#include "openscad_cpp_parser/utf8_path.hpp"
 #include "parser.tab.hpp"
 
 #include <cstdlib>
@@ -176,7 +177,7 @@ std::string notFound(const char* noun, const std::string& filename, const std::s
 namespace {
 
 std::string readFile(const std::string& path) {
-    std::ifstream in(path, std::ios::binary);
+    std::ifstream in(pathFromUtf8(path), std::ios::binary);
     if (!in) {
         throw std::runtime_error("File " + path + " not found");
     }
@@ -207,7 +208,7 @@ std::vector<std::unique_ptr<ASTNode>> resolveIncludes(std::vector<std::unique_pt
             if (!libFile) {
                 throw std::runtime_error(notFound("Included file", filename, currentFile));
             }
-            std::string absLib = fs::absolute(*libFile).string();
+            std::string absLib = utf8FromPath(fs::absolute(pathFromUtf8(*libFile)));
             if (visited.count(absLib) != 0) {
                 continue;
             }
@@ -241,20 +242,20 @@ std::string userLibraryDir() {
     // (PlatformUtils-win.cc getFolderPath).
     wchar_t buf[MAX_PATH] = {0};
     if (SHGetFolderPathW(nullptr, CSIDL_PERSONAL, nullptr, SHGFP_TYPE_CURRENT, buf) == S_OK) {
-        return (fs::path(buf) / "OpenSCAD" / "libraries").string();
+        return utf8FromPath(fs::path(buf) / "OpenSCAD" / "libraries");
     }
-    const char* userProfile = std::getenv("USERPROFILE");
-    return userProfile ? (fs::path(userProfile) / "Documents" / "OpenSCAD" / "libraries").string()
+    const auto userProfile = getenvUtf8("USERPROFILE");
+    return userProfile ? utf8FromPath(pathFromUtf8(*userProfile) / "Documents" / "OpenSCAD" / "libraries")
                        : std::string();
 #else
-    const char* home = std::getenv("HOME");
+    const auto home = getenvUtf8("HOME");
     if (!home) {
         return {};
     }
 #if defined(__APPLE__)
-    return (fs::path(home) / "Documents" / "OpenSCAD" / "libraries").string();
+    return utf8FromPath(pathFromUtf8(*home) / "Documents" / "OpenSCAD" / "libraries");
 #else
-    return (fs::path(home) / ".local" / "share" / "OpenSCAD" / "libraries").string();
+    return utf8FromPath(pathFromUtf8(*home) / ".local" / "share" / "OpenSCAD" / "libraries");
 #endif
 #endif
 }
@@ -288,7 +289,7 @@ std::string bundledLibraryDir() {
         return {};
     }
     std::error_code ec;
-    return (fs::absolute(self, ec).parent_path() / "libraries").string();
+    return utf8FromPath(fs::absolute(self, ec).parent_path() / "libraries");
 }
 
 } // namespace
@@ -296,7 +297,7 @@ std::string bundledLibraryDir() {
 std::vector<std::string> librarySearchDirs(const std::string& currFile) {
     std::vector<std::string> dirs;
     if (!currFile.empty()) {
-        dirs.push_back(fs::absolute(currFile).parent_path().string());
+        dirs.push_back(utf8FromPath(fs::absolute(pathFromUtf8(currFile)).parent_path()));
     }
 
 #if defined(_WIN32)
@@ -309,9 +310,9 @@ std::vector<std::string> librarySearchDirs(const std::string& currFile) {
     // replacing them -- exactly what OpenSCAD's parser_init() does. It used
     // to replace them, so setting the variable for one library hid every
     // other, including a BOSL2 sitting in the default folder (#503).
-    const char* envPath = std::getenv("OPENSCADPATH");
+    const auto envPath = getenvUtf8("OPENSCADPATH");
     if (envPath) {
-        std::string env(envPath);
+        const std::string& env = *envPath;
         size_t start = 0;
         while (start <= env.size()) {
             size_t pos = env.find(pathsep, start);
@@ -336,10 +337,10 @@ std::vector<std::string> librarySearchDirs(const std::string& currFile) {
 
 std::optional<std::string> findLibraryFile(const std::string& currFile, const std::string& libFile) {
     for (const auto& d : librarySearchDirs(currFile)) {
-        fs::path candidate = fs::path(d) / libFile;
+        fs::path candidate = pathFromUtf8(d) / pathFromUtf8(libFile);
         std::error_code ec;
         if (fs::is_regular_file(candidate, ec)) {
-            return candidate.string();
+            return utf8FromPath(candidate);
         }
     }
     return std::nullopt;
@@ -347,14 +348,15 @@ std::optional<std::string> findLibraryFile(const std::string& currFile, const st
 
 std::vector<std::unique_ptr<ASTNode>> getASTFromFile(const std::string& file, bool includeComments,
                                                       bool processIncludes) {
-    fs::path filePath = fs::absolute(file);
+    fs::path filePath = fs::absolute(pathFromUtf8(file));
     if (!fs::exists(filePath)) {
         throw std::runtime_error("File " + file + " not found");
     }
-    auto ast = parseSingleFile(filePath.string(), includeComments); // propagates ParseError
+    const std::string absFile = utf8FromPath(filePath);
+    auto ast = parseSingleFile(absFile, includeComments); // propagates ParseError
     if (processIncludes) {
-        std::set<std::string> visited{filePath.string()};
-        ast = resolveIncludes(std::move(ast), filePath.string(), includeComments, visited);
+        std::set<std::string> visited{absFile};
+        ast = resolveIncludes(std::move(ast), absFile, includeComments, visited);
     }
     return ast;
 }
@@ -410,10 +412,10 @@ std::unordered_map<CacheKey, CacheEntry, CacheKeyHash> g_astCache;
 
 FileAstPtr parseFileShared(const std::string& absPath, bool includeComments) {
     std::error_code ec;
-    const auto size = fs::file_size(absPath, ec);
+    const auto size = fs::file_size(pathFromUtf8(absPath), ec);
     const std::uintmax_t stampSize = ec ? 0 : size;
     ec.clear();
-    const auto written = fs::last_write_time(absPath, ec);
+    const auto written = fs::last_write_time(pathFromUtf8(absPath), ec);
     const std::int64_t stampMtime = ec ? 0 : static_cast<std::int64_t>(written.time_since_epoch().count());
 
     const CacheKey key{absPath, includeComments, g_strictCommas};
@@ -454,7 +456,7 @@ void collectProgram(const FileAst& nodes, const std::string& currentFile, bool i
             if (!libFile) {
                 throw std::runtime_error(notFound("Included file", filename, currentFile));
             }
-            std::string absLib = fs::absolute(*libFile).string();
+            std::string absLib = utf8FromPath(fs::absolute(pathFromUtf8(*libFile)));
             if (!visited.insert(absLib).second) continue;
             FileAstPtr included = parseFileShared(absLib, includeComments);
             out.keepAlive.push_back(included);
@@ -468,7 +470,7 @@ void collectProgram(const FileAst& nodes, const std::string& currentFile, bool i
 } // namespace
 
 ParsedProgram getProgramFromFile(const std::string& file, bool includeComments) {
-    const std::string abs = fs::absolute(file).string();
+    const std::string abs = utf8FromPath(fs::absolute(pathFromUtf8(file)));
     ParsedProgram out;
     FileAstPtr own = parseFileShared(abs, includeComments);
     out.keepAlive.push_back(own);

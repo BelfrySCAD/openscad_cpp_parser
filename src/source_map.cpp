@@ -1,6 +1,7 @@
 #include "openscad_cpp_parser/source_map.hpp"
 
 #include "openscad_cpp_parser/api.hpp"
+#include "openscad_cpp_parser/utf8_path.hpp"
 
 #include <algorithm>
 #include <cctype>
@@ -405,7 +406,7 @@ void processIncludes(SourceMap& sourceMap, const std::string& currentFile, int m
                 throw std::runtime_error("Included file '" + info.filename + "' not found. Searched relative to: " +
                                           (curFile.empty() ? "current directory" : curFile));
             }
-            std::ifstream in(*libFile, std::ios::binary);
+            std::ifstream in(pathFromUtf8(*libFile), std::ios::binary);
             if (!in) {
                 throw std::runtime_error("Error reading included file '" + *libFile + "'");
             }
