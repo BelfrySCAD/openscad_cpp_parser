@@ -28,6 +28,7 @@ add_executable(oscad_tests
   test_render_expression.cpp
   test_profile_time.cpp
   test_strict_commas.cpp
+  test_utf8_paths.cpp
   test_concurrent_parse.cpp
 )
 target_link_libraries(oscad_tests PRIVATE openscad_cpp_parser GTest::gtest_main)
