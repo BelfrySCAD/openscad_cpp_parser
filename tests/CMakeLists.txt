@@ -28,6 +28,7 @@ add_executable(oscad_tests
   test_render_expression.cpp
   test_profile_time.cpp
   test_function_reference.cpp
+  test_module_values.cpp
   test_strict_commas.cpp
   test_utf8_paths.cpp
   test_concurrent_parse.cpp

@@ -37,6 +37,8 @@ enum class NodeKind {
     ProfileTimeOp,
     FunctionLiteral,
     FunctionReference,
+    ModuleReference,
+    ModuleLiteral,
     // Operators
     UnaryMinusOp,
     AdditionOp,

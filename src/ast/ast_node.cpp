@@ -24,6 +24,8 @@ const char* nodeKindName(NodeKind kind) {
         case NodeKind::ProfileTimeOp: return "ProfileTimeOp";
         case NodeKind::FunctionLiteral: return "FunctionLiteral";
         case NodeKind::FunctionReference: return "FunctionReference";
+        case NodeKind::ModuleReference: return "ModuleReference";
+        case NodeKind::ModuleLiteral: return "ModuleLiteral";
         case NodeKind::UnaryMinusOp: return "UnaryMinusOp";
         case NodeKind::AdditionOp: return "AdditionOp";
         case NodeKind::SubtractionOp: return "SubtractionOp";

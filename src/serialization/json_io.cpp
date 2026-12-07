@@ -165,6 +165,12 @@ json toJsonImpl(const ASTNode& node, bool includePos) {
         case NodeKind::FunctionReference:
             j["name"] = static_cast<const FunctionReference&>(node).name;
             break;
+        case NodeKind::ModuleReference:
+            j["name"] = static_cast<const ModuleReference&>(node).name;
+            break;
+        case NodeKind::ModuleLiteral:
+            j["decl"] = valueToJson(static_cast<const ModuleLiteral&>(node).decl.get(), includePos);
+            break;
         case NodeKind::FunctionLiteral: {
             auto& n = static_cast<const FunctionLiteral&>(node);
             j["parameters"] = listToJson(n.parameters, includePos);
@@ -468,6 +474,14 @@ const std::unordered_map<std::string, Builder>& registry() {
         {"FunctionReference",
          [](const json& j, Position pos) -> std::unique_ptr<ASTNode> {
              return std::make_unique<FunctionReference>(std::move(pos), j.at("name").get<std::string>());
+         }},
+        {"ModuleReference",
+         [](const json& j, Position pos) -> std::unique_ptr<ASTNode> {
+             return std::make_unique<ModuleReference>(std::move(pos), j.at("name").get<std::string>());
+         }},
+        {"ModuleLiteral",
+         [](const json& j, Position pos) -> std::unique_ptr<ASTNode> {
+             return std::make_unique<ModuleLiteral>(std::move(pos), childFromJson<ModuleDeclaration>(j, "decl"));
          }},
         {"FunctionLiteral",
          [](const json& j, Position pos) -> std::unique_ptr<ASTNode> {

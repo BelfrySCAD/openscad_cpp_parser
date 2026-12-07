@@ -272,6 +272,39 @@ public:
     void buildScope(Scope& parentScope) override;
 };
 
+class ModuleDeclaration;
+
+// `module NAME`: the declared (or builtin) module NAME as a value.
+// BelfrySCAD #1190. Only ever the whole of `expr`, as `function NAME` is.
+class ModuleReference : public Expression {
+public:
+    ModuleReference(Position position, std::string name)
+        : Expression(NodeKind::ModuleReference, std::move(position)), name(std::move(name)) {}
+
+    std::string name;
+
+    std::string toString() const override;
+    void buildScope(Scope& parentScope) override;
+};
+
+// Anonymous `module(parameters...) { body }` literal. BelfrySCAD #1190.
+// It holds an ordinary, nameless ModuleDeclaration, so calling one is
+// calling a module; being inside an expression, that declaration is never
+// hoisted into any scope. The braces are required: an unbraced body would
+// swallow the enclosing statement's `;`, as `render()`'s does.
+class ModuleLiteral : public Expression {
+public:
+    // Out of line: ModuleDeclaration is incomplete here (declarations.hpp
+    // includes this header).
+    ModuleLiteral(Position position, std::unique_ptr<ModuleDeclaration> decl);
+    ~ModuleLiteral() override;
+
+    std::unique_ptr<ModuleDeclaration> decl;
+
+    std::string toString() const override;
+    void buildScope(Scope& parentScope) override;
+};
+
 // `render()` in EXPRESSION position: `obj = render() { cube(10); };`
 //
 // Evaluates its children as geometry, measures the result, and yields an

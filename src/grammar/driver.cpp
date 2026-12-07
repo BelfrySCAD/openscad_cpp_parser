@@ -102,6 +102,17 @@ NodePtr makeFunctionReference(ParserDriver& driver, const OscadLocation& loc, st
     return std::make_unique<FunctionReference>(driver.toPosition(loc), std::move(name));
 }
 
+NodePtr makeModuleReference(ParserDriver& driver, const OscadLocation& loc, std::string name) {
+    return std::make_unique<ModuleReference>(driver.toPosition(loc), std::move(name));
+}
+
+NodePtr makeModuleLiteral(ParserDriver& driver, const OscadLocation& loc, NodeList parameters, NodeList children) {
+    auto decl = std::make_unique<ModuleDeclaration>(driver.toPosition(loc), makeIdentifier(driver, loc, ""),
+                                                    nodeListCast<ParameterDeclaration>(std::move(parameters)),
+                                                    std::move(children));
+    return std::make_unique<ModuleLiteral>(driver.toPosition(loc), std::move(decl));
+}
+
 NodePtr makeFunctionLiteral(ParserDriver& driver, const OscadLocation& loc, NodeList parameters, NodePtr body) {
     return std::make_unique<FunctionLiteral>(driver.toPosition(loc), nodeListCast<ParameterDeclaration>(std::move(parameters)),
                                               nodeCast<Expression>(std::move(body)));
