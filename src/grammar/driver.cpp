@@ -98,6 +98,10 @@ NodePtr makeAssertOp(ParserDriver& driver, const OscadLocation& loc, NodeList ar
                                        nodeCast<Expression>(std::move(body)));
 }
 
+NodePtr makeFunctionReference(ParserDriver& driver, const OscadLocation& loc, std::string name) {
+    return std::make_unique<FunctionReference>(driver.toPosition(loc), std::move(name));
+}
+
 NodePtr makeFunctionLiteral(ParserDriver& driver, const OscadLocation& loc, NodeList parameters, NodePtr body) {
     return std::make_unique<FunctionLiteral>(driver.toPosition(loc), nodeListCast<ParameterDeclaration>(std::move(parameters)),
                                               nodeCast<Expression>(std::move(body)));

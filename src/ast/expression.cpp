@@ -172,6 +172,10 @@ void FunctionLiteral::buildScope(Scope& parentScope) {
     body->buildScope(funcScope);
 }
 
+std::string FunctionReference::toString() const { return "function " + name; }
+
+void FunctionReference::buildScope(Scope& parentScope) { setScope(parentScope); }
+
 std::string RenderExpression::toString() const {
     // Deliberately NOT ModuleInstantiation's formatChildBlock, which omits
     // both braces (for a lone child) and every statement terminator, because
@@ -233,6 +237,7 @@ int operatorPrecedence(NodeKind kind) {
         case NodeKind::AssertOp:
         case NodeKind::ProfileTimeOp:
         case NodeKind::FunctionLiteral:
+        case NodeKind::FunctionReference:
             return 0;
         case NodeKind::LogicalOrOp:
             return 1;

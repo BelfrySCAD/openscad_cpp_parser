@@ -140,6 +140,7 @@ void classifyNode(ASTNode& node, std::vector<ExprSlot>& exprFields, std::vector<
         case NodeKind::CommentSpan:
         case NodeKind::CommentedExpr: // never classified directly; short-circuited by the caller
         case NodeKind::Identifier:
+        case NodeKind::FunctionReference:
         case NodeKind::StringLiteral:
         case NodeKind::NumberLiteral:
         case NodeKind::BooleanLiteral:

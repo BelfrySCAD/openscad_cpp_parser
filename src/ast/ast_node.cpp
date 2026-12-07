@@ -23,6 +23,7 @@ const char* nodeKindName(NodeKind kind) {
         case NodeKind::AssertOp: return "AssertOp";
         case NodeKind::ProfileTimeOp: return "ProfileTimeOp";
         case NodeKind::FunctionLiteral: return "FunctionLiteral";
+        case NodeKind::FunctionReference: return "FunctionReference";
         case NodeKind::UnaryMinusOp: return "UnaryMinusOp";
         case NodeKind::AdditionOp: return "AdditionOp";
         case NodeKind::SubtractionOp: return "SubtractionOp";

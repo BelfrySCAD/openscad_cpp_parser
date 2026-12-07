@@ -259,6 +259,19 @@ public:
     void buildScope(Scope& parentScope) override;
 };
 
+// `function NAME`: the declared (or builtin) function NAME as a value.
+// BelfrySCAD #1190. Like the literal, only ever the whole of `expr`.
+class FunctionReference : public Expression {
+public:
+    FunctionReference(Position position, std::string name)
+        : Expression(NodeKind::FunctionReference, std::move(position)), name(std::move(name)) {}
+
+    std::string name;
+
+    std::string toString() const override;
+    void buildScope(Scope& parentScope) override;
+};
+
 // `render()` in EXPRESSION position: `obj = render() { cube(10); };`
 //
 // Evaluates its children as geometry, measures the result, and yields an

@@ -162,6 +162,9 @@ json toJsonImpl(const ASTNode& node, bool includePos) {
             j["body"] = valueToJson(n.body.get(), includePos);
             break;
         }
+        case NodeKind::FunctionReference:
+            j["name"] = static_cast<const FunctionReference&>(node).name;
+            break;
         case NodeKind::FunctionLiteral: {
             auto& n = static_cast<const FunctionLiteral&>(node);
             j["parameters"] = listToJson(n.parameters, includePos);
@@ -461,6 +464,10 @@ const std::unordered_map<std::string, Builder>& registry() {
          [](const json& j, Position pos) -> std::unique_ptr<ASTNode> {
              return std::make_unique<AssertOp>(std::move(pos), listFromJson<Argument>(j, "arguments"),
                                                 childFromJson<Expression>(j, "body"));
+         }},
+        {"FunctionReference",
+         [](const json& j, Position pos) -> std::unique_ptr<ASTNode> {
+             return std::make_unique<FunctionReference>(std::move(pos), j.at("name").get<std::string>());
          }},
         {"FunctionLiteral",
          [](const json& j, Position pos) -> std::unique_ptr<ASTNode> {
