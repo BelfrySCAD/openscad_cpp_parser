@@ -1,4 +1,5 @@
 #include "openscad_cpp_parser/ast/expression.hpp"
+#include "openscad_cpp_parser/ast/declarations.hpp"
 
 #include "format_utils.hpp"
 #include "openscad_cpp_parser/ast/scope_builder.hpp"
@@ -176,6 +177,29 @@ std::string FunctionReference::toString() const { return "function " + name; }
 
 void FunctionReference::buildScope(Scope& parentScope) { setScope(parentScope); }
 
+std::string ModuleReference::toString() const { return "module " + name; }
+
+void ModuleReference::buildScope(Scope& parentScope) { setScope(parentScope); }
+
+ModuleLiteral::ModuleLiteral(Position position, std::unique_ptr<ModuleDeclaration> decl)
+    : Expression(NodeKind::ModuleLiteral, std::move(position)), decl(std::move(decl)) {}
+
+ModuleLiteral::~ModuleLiteral() = default;
+
+std::string ModuleLiteral::toString() const {
+    // Always braced, a `;` after every statement: see RenderExpression.
+    std::string s = "module(" + joinToString(decl->parameters, ", ") + ") { ";
+    for (const auto& c : decl->children) {
+        s += c->toString() + "; ";
+    }
+    return s + "}";
+}
+
+void ModuleLiteral::buildScope(Scope& parentScope) {
+    setScope(parentScope);
+    decl->buildScope(parentScope);
+}
+
 std::string RenderExpression::toString() const {
     // Deliberately NOT ModuleInstantiation's formatChildBlock, which omits
     // both braces (for a lone child) and every statement terminator, because
@@ -238,6 +262,8 @@ int operatorPrecedence(NodeKind kind) {
         case NodeKind::ProfileTimeOp:
         case NodeKind::FunctionLiteral:
         case NodeKind::FunctionReference:
+        case NodeKind::ModuleReference:
+        case NodeKind::ModuleLiteral:
             return 0;
         case NodeKind::LogicalOrOp:
             return 1;

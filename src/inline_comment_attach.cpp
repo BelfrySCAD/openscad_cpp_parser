@@ -141,6 +141,7 @@ void classifyNode(ASTNode& node, std::vector<ExprSlot>& exprFields, std::vector<
         case NodeKind::CommentedExpr: // never classified directly; short-circuited by the caller
         case NodeKind::Identifier:
         case NodeKind::FunctionReference:
+        case NodeKind::ModuleReference:
         case NodeKind::StringLiteral:
         case NodeKind::NumberLiteral:
         case NodeKind::BooleanLiteral:
@@ -191,6 +192,12 @@ void classifyNode(ASTNode& node, std::vector<ExprSlot>& exprFields, std::vector<
             auto& n = static_cast<AssertOp&>(node);
             addArgumentExprList(n.arguments, exprFields);
             addExpr(n.body, exprFields);
+            break;
+        }
+        case NodeKind::ModuleLiteral: {
+            auto& n = *static_cast<ModuleLiteral&>(node).decl;
+            addParameterExprList(n.parameters, exprFields);
+            addAstNodeList(n.children, exprFields, nonExprChildren);
             break;
         }
         case NodeKind::FunctionLiteral: {

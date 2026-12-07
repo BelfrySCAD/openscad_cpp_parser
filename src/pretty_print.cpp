@@ -522,6 +522,10 @@ std::string fmtExpr(const ASTNode& exprNode, int indent, int w) {
         // reaches emitted source.
         return "render(" + joinToString(r->arguments, ", ") + ") " + fmtBlock(r->children, indent, w);
     }
+    if (auto* m = dynamic_cast<const ModuleLiteral*>(&exprNode)) {
+        // fmtBlock for the same reason as render() above: always braced.
+        return "module(" + joinToString(m->decl->parameters, ", ") + ") " + fmtBlock(m->decl->children, indent, w);
+    }
     return exprNode.toString();
 }
 

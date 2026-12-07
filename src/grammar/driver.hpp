@@ -107,6 +107,8 @@ NodePtr makeEchoOp(ParserDriver& driver, const OscadLocation& loc, NodeList argu
 NodePtr makeProfileTimeOp(ParserDriver& driver, const OscadLocation& loc, NodeList arguments, NodePtr body);
 NodePtr makeAssertOp(ParserDriver& driver, const OscadLocation& loc, NodeList arguments, NodePtr body);
 NodePtr makeFunctionReference(ParserDriver& driver, const OscadLocation& loc, std::string name);
+NodePtr makeModuleReference(ParserDriver& driver, const OscadLocation& loc, std::string name);
+NodePtr makeModuleLiteral(ParserDriver& driver, const OscadLocation& loc, NodeList parameters, NodeList children);
 NodePtr makeFunctionLiteral(ParserDriver& driver, const OscadLocation& loc, NodeList parameters, NodePtr body);
 
 NodePtr makeTernaryOp(ParserDriver& driver, const OscadLocation& loc, NodePtr condition, NodePtr trueExpr,
