@@ -148,7 +148,7 @@
 %right "^"
 
 %type <NodeList> program toplevel_statement_star toplevel_statement
-%type <NodeList> statement statement_star statement_block child_statement
+%type <NodeList> statement statement_star statement_block child_statement child_statement_star
 %type <NodeList> parameters parameter_seq arguments argument_seq
 %type <NodeList> assignments_expr assignment_expr_seq vector_elements
 
@@ -207,10 +207,22 @@ statement_star:
     }
   ;
 
+// As upstream's child_statements: a child block holds module calls and
+// assignments, never a module or function declaration (OpenSCAD's parse
+// error). Only a file, a module body or a plain { } block may declare.
 child_statement:
     ";"                    { $$ = NodeList{}; }
-  | statement_block         { $$ = std::move($1); }
+  | "{" child_statement_star "}" { $$ = std::move($2); }
   | module_instantiation      { $$ = NodeList{}; $$.push_back(std::move($1)); }
+  ;
+
+child_statement_star:
+    %empty                     { $$ = NodeList{}; }
+  | child_statement_star child_statement {
+      $$ = std::move($1);
+      for (auto& n : $2) $$.push_back(std::move(n));
+    }
+  | child_statement_star assignment { $$ = std::move($1); $$.push_back(std::move($2)); }
   ;
 
 module_definition:

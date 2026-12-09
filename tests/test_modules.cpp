@@ -384,3 +384,36 @@ TEST(ModuleDeclarationDetailed, ChainedCalls) {
     ASSERT_NE(inner, nullptr);
     EXPECT_EQ(inner->name->name, "cube");
 }
+
+// OpenSCAD's grammar (child_statements) lets a child block hold module calls
+// and assignments, never a declaration: each of these is a parse error in
+// OpenSCAD 2026.11-RC1 ("Parser error: syntax error"). We accepted them.
+TEST(ChildBlocks, RejectDeclarations) {
+    for (const char* src : {
+             "translate([1,0,0]) { module m() cube(1); m(); }",
+             "union() { function f() = 1; cube(f()); }",
+             "if (true) { module m() cube(1); }",
+             "if (true) cube(1); else { function f() = 1; }",
+             "for (i = [0:1]) { module m() cube(1); }",
+             "let (a = 1) { function f() = a; }",
+             "intersection_for (i = [0:1]) { module m() cube(1); }",
+             "translate([1,0,0]) module m() cube(1);",
+             "translate([1,0,0]) { { module m() cube(1); } }",
+         }) {
+        EXPECT_THROW(parseSrc(src), ParseError) << src;
+    }
+}
+
+// ...while a file, a module body and a plain { } block may still declare,
+// and a child block may still assign (all accepted by RC1).
+TEST(ChildBlocks, AcceptDeclarationsElsewhereAndAssignmentsInChildren) {
+    for (const char* src : {
+             "{ module m() cube(1); m(); }",
+             "module o() { module m() cube(1); m(); }",
+             "module o() { { function f() = 1; } }",
+             "translate([1,0,0]) { a = 1; cube(a); }",
+             "if (true) { a = 2; { b = a; cube(b); } }",
+         }) {
+        EXPECT_NO_THROW(parseSrc(src)) << src;
+    }
+}
