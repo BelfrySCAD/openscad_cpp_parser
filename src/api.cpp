@@ -137,7 +137,11 @@ std::vector<std::unique_ptr<ASTNode>> parseAst(const std::string& code, const st
         } endLexer;
         lexerBeginString(code);
         yy::parser parser(driver);
-        rc = parser.parse();
+        try {
+            rc = parser.parse();
+        } catch (const NestingLimit&) {
+            rc = 1;   // reported on the driver; the parser freed its stack
+        }
     }
 
     if (rc != 0 || driver.hadError) {

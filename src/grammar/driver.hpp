@@ -3,6 +3,7 @@
 #include "oscad_location.hpp"
 #include "openscad_cpp_parser/ast.hpp"
 
+#include <algorithm>
 #include <memory>
 #include <string>
 #include <vector>
@@ -32,6 +33,10 @@ struct LexPos {
 // Owns parse-time state: the origin string (for Position::origin), the
 // lexer's running position, the resulting top-level node list, and error
 // reporting. One ParserDriver per parseAst() call.
+// Thrown by ParserDriver::nest once it has reported the error: unwinds the
+// parse, which api.cpp turns into an ordinary ParseError.
+struct NestingLimit {};
+
 class ParserDriver {
 public:
     explicit ParserDriver(std::string origin) : origin_(std::move(origin)) {}
@@ -83,6 +88,45 @@ public:
     }
 
     void reportError(const OscadLocation& loc, const std::string& message);
+
+    // Every walk of the tree (destructors, scope building, printing, an
+    // evaluator) recurses once per level, and a 30,000-term sum is 30,000
+    // levels: past this a script is a parse error, not a stack overflow.
+    static constexpr uint32_t kMaxNesting = 5000;
+    // Depth of each node built by make*, by slot: slots rise through a parse,
+    // so this is dense from the first one recorded. 0 = not recorded (a leaf).
+    std::vector<uint32_t> depth;
+    uint32_t firstSlot = 0;
+    uint32_t depthOf(const ASTNode& n) const {
+        const uint32_t i = n.slot() - firstSlot;
+        return n.slot() >= firstSlot && i < depth.size() ? depth[i] : 0;
+    }
+
+    uint32_t below() const { return 0; }
+    template <typename T, typename... Rest>
+    uint32_t below(const std::unique_ptr<T>& n, const Rest&... rest) const {
+        return std::max(n ? depthOf(*n) : 0u, below(rest...));
+    }
+    template <typename T, typename... Rest>
+    uint32_t below(const std::vector<std::unique_ptr<T>>& ns, const Rest&... rest) const {
+        uint32_t d = below(rest...);
+        for (const auto& n : ns) d = std::max(d, below(n));
+        return d;
+    }
+    template <typename T>
+    std::unique_ptr<T> nest(std::unique_ptr<T> n, uint32_t under, const OscadLocation& loc) {
+        if (under >= kMaxNesting) {
+            reportError(loc, "nested more than " + std::to_string(kMaxNesting) + " levels deep");
+            throw NestingLimit{};
+        }
+        if (depth.empty()) firstSlot = n->slot();
+        const uint32_t i = n->slot() - firstSlot;
+        if (n->slot() >= firstSlot) {
+            if (i >= depth.size()) depth.resize(i + 1, 0);
+            depth[i] = under + 1;
+        }
+        return n;
+    }
 };
 
 // -- Node-construction helpers used by parser.y's actions -----------------
@@ -120,13 +164,17 @@ NodePtr makePrimaryMember(ParserDriver& driver, const OscadLocation& loc, NodePt
 
 template <typename T>
 NodePtr makeUnaryOp(ParserDriver& driver, const OscadLocation& loc, NodePtr expr) {
-    return std::make_unique<T>(driver.toPosition(loc), nodeCast<Expression>(std::move(expr)));
+    const uint32_t under = driver.below(expr);
+    return driver.nest<ASTNode>(std::make_unique<T>(driver.toPosition(loc), nodeCast<Expression>(std::move(expr))),
+                                under, loc);
 }
 
 template <typename T>
 NodePtr makeBinaryOp(ParserDriver& driver, const OscadLocation& loc, NodePtr left, NodePtr right) {
-    return std::make_unique<T>(driver.toPosition(loc), nodeCast<Expression>(std::move(left)),
-                                nodeCast<Expression>(std::move(right)));
+    const uint32_t under = driver.below(left, right);
+    return driver.nest<ASTNode>(std::make_unique<T>(driver.toPosition(loc), nodeCast<Expression>(std::move(left)),
+                                                    nodeCast<Expression>(std::move(right))),
+                                under, loc);
 }
 
 NodePtr makeListCompLet(ParserDriver& driver, const OscadLocation& loc, NodeList assignments, NodePtr body);
@@ -154,7 +202,9 @@ NodePtr makeModularIfElse(ParserDriver& driver, const OscadLocation& loc, NodePt
 
 template <typename T>
 NodePtr makeModifier(ParserDriver& driver, const OscadLocation& loc, NodePtr child) {
-    return std::make_unique<T>(driver.toPosition(loc), nodeCast<ModuleInstantiation>(std::move(child)));
+    const uint32_t under = driver.below(child);
+    return driver.nest<ASTNode>(std::make_unique<T>(driver.toPosition(loc), nodeCast<ModuleInstantiation>(std::move(child))),
+                                under, loc);
 }
 
 NodePtr makeModuleDeclaration(ParserDriver& driver, const OscadLocation& loc, const OscadLocation& nameLoc,
