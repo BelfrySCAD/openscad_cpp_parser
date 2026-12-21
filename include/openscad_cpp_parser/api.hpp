@@ -143,8 +143,18 @@ LibraryFileResult getASTFromLibraryFile(const std::string& currFile, const std::
 // which is what OpenSCAD's own parser_init() does.
 std::vector<std::string> librarySearchDirs(const std::string& currFile);
 
-// The first entry of librarySearchDirs() that holds `libFile`.
+// The first entry of librarySearchDirs() that holds `libFile`. Throws
+// std::runtime_error if that file is one scriptReadRefusal() refuses.
 std::optional<std::string> findLibraryFile(const std::string& currFile, const std::string& libFile);
+
+// Why a script may not read `path`, or "" if it may: it is a device, FIFO
+// or socket (a directory is let through: its read just fails), or it is somewhere a script
+// has no business reading -- system configuration, credentials and keys,
+// browser profiles, BelfrySCAD's own settings. Decided on the real path, so
+// a symlink or `..` cannot step around it; case-insensitive on macOS and
+// Windows. A path that does not exist is allowed (its read reports it).
+// The evaluator applies it to import(), surface() and dxf_dim() as well.
+std::string scriptReadRefusal(const std::string& path);
 
 // A file's statements with its `include <...>` directives resolved, where
 // each included file's AST is SHARED with every other file that includes

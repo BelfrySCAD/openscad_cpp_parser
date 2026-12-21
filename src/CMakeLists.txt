@@ -22,6 +22,7 @@ add_library(openscad_cpp_parser STATIC
   position.cpp
   scope.cpp
   api.cpp
+  read_policy.cpp
   pretty_print.cpp
   comments.cpp
   inline_comment_attach.cpp
