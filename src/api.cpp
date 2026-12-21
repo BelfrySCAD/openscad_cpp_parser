@@ -344,7 +344,10 @@ std::optional<std::string> findLibraryFile(const std::string& currFile, const st
         fs::path candidate = pathFromUtf8(d) / pathFromUtf8(libFile);
         std::error_code ec;
         if (fs::is_regular_file(candidate, ec)) {
-            return utf8FromPath(candidate);
+            const std::string found = utf8FromPath(candidate);
+            const std::string refusal = scriptReadRefusal(found);
+            if (!refusal.empty()) throw std::runtime_error("Refusing to read '" + found + "': " + refusal);
+            return found;
         }
     }
     return std::nullopt;
