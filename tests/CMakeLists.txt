@@ -21,6 +21,7 @@ add_executable(oscad_tests
   test_expressions.cpp
   test_nesting_limit.cpp
   test_read_policy.cpp
+  test_include_cycle.cpp
   test_vectors.cpp
   test_modules.cpp
   test_control.cpp

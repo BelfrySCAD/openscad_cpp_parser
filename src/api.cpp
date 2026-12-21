@@ -200,6 +200,15 @@ std::vector<std::unique_ptr<ASTNode>> parseSingleFile(const std::string& filePat
     return ast;
 }
 
+// The include-once key: an absolute path with `.` and `x/..` taken out.
+// fs::absolute keeps them on POSIX, so `include <./a.scad>` inside a.scad
+// was a new file every time, recursing with longer and longer paths (and
+// two such spellings doubled at every level). Only the key is normalized:
+// the file is still read by the path that was found.
+static std::string includeKey(const std::string& absPath) {
+    return utf8FromPath(pathFromUtf8(absPath).lexically_normal());
+}
+
 std::vector<std::unique_ptr<ASTNode>> resolveIncludes(std::vector<std::unique_ptr<ASTNode>> astNodes,
                                                         const std::string& currentFile, bool includeComments,
                                                         std::set<std::string>& visited) {
@@ -213,10 +222,9 @@ std::vector<std::unique_ptr<ASTNode>> resolveIncludes(std::vector<std::unique_pt
                 throw std::runtime_error(notFound("Included file", filename, currentFile));
             }
             std::string absLib = utf8FromPath(fs::absolute(pathFromUtf8(*libFile)));
-            if (visited.count(absLib) != 0) {
+            if (!visited.insert(includeKey(absLib)).second) {
                 continue;
             }
-            visited.insert(absLib);
             auto includedAst = parseSingleFile(absLib, includeComments);
             includedAst = resolveIncludes(std::move(includedAst), absLib, includeComments, visited);
             for (auto& n : includedAst) {
@@ -362,7 +370,7 @@ std::vector<std::unique_ptr<ASTNode>> getASTFromFile(const std::string& file, bo
     const std::string absFile = utf8FromPath(filePath);
     auto ast = parseSingleFile(absFile, includeComments); // propagates ParseError
     if (processIncludes) {
-        std::set<std::string> visited{absFile};
+        std::set<std::string> visited{includeKey(absFile)};
         ast = resolveIncludes(std::move(ast), absFile, includeComments, visited);
     }
     return ast;
@@ -464,7 +472,7 @@ void collectProgram(const FileAst& nodes, const std::string& currentFile, bool i
                 throw std::runtime_error(notFound("Included file", filename, currentFile));
             }
             std::string absLib = utf8FromPath(fs::absolute(pathFromUtf8(*libFile)));
-            if (!visited.insert(absLib).second) continue;
+            if (!visited.insert(includeKey(absLib)).second) continue;
             FileAstPtr included = parseFileShared(absLib, includeComments);
             out.keepAlive.push_back(included);
             collectProgram(*included, absLib, includeComments, visited, out);
@@ -481,7 +489,7 @@ ParsedProgram getProgramFromFile(const std::string& file, bool includeComments) 
     ParsedProgram out;
     FileAstPtr own = parseFileShared(abs, includeComments);
     out.keepAlive.push_back(own);
-    std::set<std::string> visited{abs};
+    std::set<std::string> visited{includeKey(abs)};
     collectProgram(*own, abs, includeComments, visited, out);
     return out;
 }
