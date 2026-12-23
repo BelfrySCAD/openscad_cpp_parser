@@ -35,6 +35,12 @@ public:
     std::unique_ptr<Identifier> name;
     std::vector<std::unique_ptr<Argument>> arguments;
     std::vector<std::unique_ptr<ASTNode>> children;
+    // A member call `lib.mod.shape(10);` (#1190): `receiver` is the object
+    // expression (`lib.mod`) and `name` the member key (`shape`). Null for
+    // every ordinary call, so code that never meets a dotted call reads
+    // `name` exactly as before -- but anything that looks a module up by
+    // `name` must check this first, or it calls `shape` instead.
+    std::unique_ptr<Expression> receiver;
 
     std::string toString() const override;
     void buildScope(Scope& parentScope) override;

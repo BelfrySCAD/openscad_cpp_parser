@@ -700,7 +700,7 @@ std::string fmtInst(const ASTNode& node, int indent, int w, const std::string& p
 
         case NodeKind::ModularCall: {
             auto& n = static_cast<const ModularCall&>(node);
-            std::string head = pad + prefix + n.name->name;
+            std::string head = pad + prefix + (n.receiver ? fmtExpr(*n.receiver, indent, w) + "." : "") + n.name->name;
             std::string inlineStr = head + "(" + joinToString(n.arguments, ", ") + ")";
             std::string call;
             if (static_cast<int>(inlineStr.size()) > kMultilineCharLimit || endsWithLineComment(inlineStr)) {

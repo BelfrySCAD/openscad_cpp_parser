@@ -155,6 +155,7 @@
 %type <NodePtr> assignment_expr parameter argument
 %type <NodePtr> module_definition function_definition assignment
 %type <NodePtr> use_statement include_statement
+%type <NodePtr> member_receiver
 %type <NodePtr> module_instantiation single_module_instantiation
 %type <NodePtr> modifier_show_only modifier_highlight modifier_background modifier_disable
 %type <NodePtr> if_statement ifelse_statement
@@ -380,6 +381,19 @@ modular_call:
     NAME "(" arguments ")" child_statement {
       $$ = makeModularCall(driver, @$, @1, std::move($1), std::move($3), std::move($5));
     }
+  | member_receiver "." NAME "(" arguments ")" child_statement {
+      $$ = makeMemberModularCall(driver, @$, std::move($1), @3, std::move($3), std::move($5), std::move($7));
+    }
+  ;
+
+// The object a member call `lib.mod.shape(10);` is made on (#1190): a dotted
+// chain of names only, never `f().g();` or `a[0].g();` -- the leading NAME
+// shifts on "." where an ordinary call shifts on "(", so this adds no
+// conflict. Built as the same Identifier/PrimaryMember nodes the expression
+// `lib.mod` would be.
+member_receiver:
+    NAME                       { $$ = makeIdentifier(driver, @$, std::move($1)); }
+  | member_receiver "." NAME   { $$ = makePrimaryMember(driver, @$, std::move($1), @3, std::move($3)); }
   ;
 
 // `render` is a reserved keyword (see lexer.l) purely so the EXPRESSION form

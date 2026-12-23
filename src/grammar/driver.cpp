@@ -249,6 +249,16 @@ NodePtr makeModularCall(ParserDriver& driver, const OscadLocation& loc, const Os
                                 under, loc);
 }
 
+NodePtr makeMemberModularCall(ParserDriver& driver, const OscadLocation& loc, NodePtr receiver,
+                              const OscadLocation& nameLoc, std::string name, NodeList arguments, NodeList children) {
+    const uint32_t under = driver.below(receiver, arguments, children);
+    auto nameNode = makeIdentifier(driver, nameLoc, std::move(name));
+    auto call = std::make_unique<ModularCall>(driver.toPosition(loc), std::move(nameNode),
+                                              nodeListCast<Argument>(std::move(arguments)), std::move(children));
+    call->receiver = nodeCast<Expression>(std::move(receiver));
+    return driver.nest<ASTNode>(std::move(call), under, loc);
+}
+
 NodePtr makeModularFor(ParserDriver& driver, const OscadLocation& loc, NodeList assignments, NodeList body) {
     const uint32_t under = driver.below(assignments, body);
     return driver.nest<ASTNode>(std::make_unique<ModularFor>(driver.toPosition(loc), nodeListCast<Assignment>(std::move(assignments)), std::move(body)),

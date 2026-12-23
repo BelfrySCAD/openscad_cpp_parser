@@ -293,6 +293,9 @@ json toJsonImpl(const ASTNode& node, bool includePos) {
         case NodeKind::ModularCall: {
             auto& n = static_cast<const ModularCall&>(node);
             j["name"] = valueToJson(n.name.get(), includePos);
+            if (n.receiver) {
+                j["receiver"] = valueToJson(n.receiver.get(), includePos);
+            }
             j["arguments"] = listToJson(n.arguments, includePos);
             j["children"] = listToJson(n.children, includePos);
             break;
@@ -591,8 +594,11 @@ const std::unordered_map<std::string, Builder>& registry() {
          }},
         {"ModularCall",
          [](const json& j, Position pos) -> std::unique_ptr<ASTNode> {
-             return std::make_unique<ModularCall>(std::move(pos), childFromJson<Identifier>(j, "name"),
-                                                   listFromJson<Argument>(j, "arguments"), listFromJson<ASTNode>(j, "children"));
+             auto call = std::make_unique<ModularCall>(std::move(pos), childFromJson<Identifier>(j, "name"),
+                                                        listFromJson<Argument>(j, "arguments"),
+                                                        listFromJson<ASTNode>(j, "children"));
+             call->receiver = childFromJson<Expression>(j, "receiver");
+             return call;
          }},
         {"ModularFor",
          [](const json& j, Position pos) -> std::unique_ptr<ASTNode> {
