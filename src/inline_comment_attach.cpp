@@ -317,6 +317,9 @@ void classifyNode(ASTNode& node, std::vector<ExprSlot>& exprFields, std::vector<
         }
         case NodeKind::ModularCall: {
             auto& n = static_cast<ModularCall&>(node);
+            if (n.receiver) {
+                addExpr(n.receiver, exprFields);
+            }
             addArgumentExprList(n.arguments, exprFields);
             addAstNodeList(n.children, exprFields, nonExprChildren);
             break;

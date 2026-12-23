@@ -189,6 +189,8 @@ NodePtr makeListComprehension(ParserDriver& driver, const OscadLocation& loc, No
 
 NodePtr makeRenderExpression(ParserDriver& driver, const OscadLocation& loc, NodeList arguments, NodeList children);
 
+NodePtr makeMemberModularCall(ParserDriver& driver, const OscadLocation& loc, NodePtr receiver,
+                              const OscadLocation& nameLoc, std::string name, NodeList arguments, NodeList children);
 NodePtr makeModularCall(ParserDriver& driver, const OscadLocation& loc, const OscadLocation& nameLoc, std::string name,
                          NodeList arguments, NodeList children);
 NodePtr makeModularFor(ParserDriver& driver, const OscadLocation& loc, NodeList assignments, NodeList body);

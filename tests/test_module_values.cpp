@@ -94,3 +94,56 @@ TEST(ModuleLiteral, RoundTrips) {
     ASSERT_NE(p, nullptr) << out;
     EXPECT_EQ(p->decl->children.size(), 2u) << out;
 }
+
+// `lib.mod.shape(10);`: a module call on a member (#1190). `name` is the
+// member key and `receiver` the object it is read from.
+
+TEST(MemberModularCall, ParsesADottedChain) {
+    const auto ast = parseSrc("lib.mod.shape(10) cube(1);");
+    const auto* c = dynamic_cast<const ModularCall*>(ast[0].get());
+    ASSERT_NE(c, nullptr);
+    EXPECT_EQ(c->name->name, "shape");
+    ASSERT_EQ(c->arguments.size(), 1u);
+    EXPECT_EQ(c->children.size(), 1u);
+    const auto* m = dynamic_cast<const PrimaryMember*>(c->receiver.get());
+    ASSERT_NE(m, nullptr);
+    EXPECT_EQ(m->member->name, "mod");
+    const auto* root = dynamic_cast<const Identifier*>(m->left.get());
+    ASSERT_NE(root, nullptr);
+    EXPECT_EQ(root->name, "lib");
+}
+
+TEST(MemberModularCall, OneDot) {
+    const auto ast = parseSrc("o.draw();");
+    const auto* c = dynamic_cast<const ModularCall*>(ast[0].get());
+    ASSERT_NE(c, nullptr);
+    EXPECT_EQ(c->name->name, "draw");
+    EXPECT_NE(dynamic_cast<const Identifier*>(c->receiver.get()), nullptr);
+}
+
+TEST(MemberModularCall, PlainCallHasNoReceiver) {
+    const auto ast = parseSrc("cube(1);");
+    EXPECT_EQ(static_cast<const ModularCall&>(*ast[0]).receiver, nullptr);
+}
+
+TEST(MemberModularCall, NamesOnly) {
+    EXPECT_THROW(parseSrc("f().g();"), ParseError);
+    EXPECT_THROW(parseSrc("a[0].g();"), ParseError);
+    EXPECT_NO_THROW(parseSrc("module m() { a.b.c(); } if (x) o.p(); else o.q(); for (i = [1:2]) lib.box(i); #o.p();"));
+}
+
+TEST(MemberModularCall, AssignmentsStillParse) {
+    EXPECT_NO_THROW(parseSrc("x = lib.val.UP; y = lib.fn.f(1); lib.mod.box(1);"));
+}
+
+TEST(MemberModularCall, RoundTrips) {
+    const auto ast = parseSrc("lib.mod.shape(10) cube(1);");
+    EXPECT_EQ(ast[0]->toString(), "lib.mod.shape(10) cube(1)");
+    for (const auto& back : {astFromJsonString(astToJsonString(ast)), parseSrc(toOpenscad(ast))}) {
+        const auto* c = dynamic_cast<const ModularCall*>(back[0].get());
+        ASSERT_NE(c, nullptr);
+        EXPECT_EQ(c->name->name, "shape");
+        EXPECT_NE(dynamic_cast<const PrimaryMember*>(c->receiver.get()), nullptr);
+    }
+    EXPECT_EQ(toOpenscad(ast), toOpenscad(parseSrc(toOpenscad(ast))));
+}

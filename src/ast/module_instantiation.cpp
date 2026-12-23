@@ -46,11 +46,15 @@ std::string ModularCall::toString() const {
     // unexercised rather than intentional. Same category as the documented
     // BlankLine/CommentedExpr serialization-registry gap: fixed here rather
     // than replicated.
-    return name->name + "(" + joinToString(arguments, ", ") + ")" + formatChildBlock(children);
+    std::string head = receiver ? receiver->toString() + "." + name->name : name->name;
+    return head + "(" + joinToString(arguments, ", ") + ")" + formatChildBlock(children);
 }
 
 void ModularCall::buildScope(Scope& parentScope) {
     setScope(parentScope);
+    if (receiver) {
+        receiver->buildScope(parentScope);
+    }
     name->buildScope(parentScope);
     for (auto& a : arguments) {
         a->buildScope(parentScope);
