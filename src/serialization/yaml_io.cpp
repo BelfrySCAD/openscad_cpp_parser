@@ -3,6 +3,7 @@
 #include <nlohmann/json.hpp>
 
 #include <cctype>
+#include <cmath>
 #include <sstream>
 #include <stdexcept>
 
@@ -35,9 +36,12 @@ void emitScalar(std::ostringstream& out, const json& value) {
         out << value.get<double>();
     } else if (value.is_string()) {
         const std::string& s = value.get_ref<const std::string&>();
-        bool needsQuote = s.empty() || s == "null" || s == "true" || s == "false" ||
+        // Reading a plain one trims it, and takes what it can for a number.
+        const auto blank = [](char c) { return static_cast<unsigned char>(c) <= ' '; };
+        bool needsQuote = s.empty() || blank(s.front()) || blank(s.back()) || s == "null" || s == "true" || s == "false" ||
                           s.find_first_of(":#\n\"'{}[]&*!|>%@`,") != std::string::npos ||
-                          (std::isdigit(static_cast<unsigned char>(s[0])) != 0) || s[0] == '-';
+                          (std::isdigit(static_cast<unsigned char>(s[0])) != 0) || s[0] == '-' || s[0] == '+' ||
+                          s[0] == '.';
         if (!needsQuote) {
             out << s;
             return;
@@ -155,7 +159,7 @@ json parseScalar(const std::string& raw) {
     try {
         size_t idx = 0;
         double d = std::stod(raw, &idx);
-        if (idx == raw.size()) {
+        if (idx == raw.size() && std::isfinite(d)) { // "inf" and "nan" are names
             return json(d);
         }
     } catch (const std::exception&) {

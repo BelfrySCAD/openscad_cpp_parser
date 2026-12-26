@@ -83,3 +83,12 @@ TEST(Serialization, YamlRoundTripComplex) {
 TEST(Serialization, YamlRoundTripStringEscaping) {
     expectYamlRoundTrip("x = \"hello: world, \\\"quoted\\\"\";");
 }
+
+TEST(Serialization, YamlKeepsEveryText) {
+    // Spaces at the ends, and text that reads as a number.
+    for (const char* src : {"// a comment \ncube(1);", "/* a span */ cube(1);", "x = \" \";", "x = \"\ta\t\";", "x = \"\t5\";",
+                            "x = \".5\";", "x = \"+5\";", "x = \"inf\";", "inf = nan;", "x = \"a\r\";"}) {
+        auto ast = getASTFromString(src, true);
+        EXPECT_EQ(astToJson(astFromYamlString(astToYamlString(ast))), astToJson(ast)) << src;
+    }
+}
